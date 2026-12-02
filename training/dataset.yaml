@@ -1,0 +1,12 @@
+# Configuração de dataset YOLO para detecção de problemas em calçadas
+# Após rodar `python training/prepare_dataset.py`, este arquivo aponta para os splits padronizados.
+
+path: ../data/dataset
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: pavimento_danificado
+  1: desnivel
+  2: obstaculo

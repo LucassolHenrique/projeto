@@ -1,0 +1,24 @@
+# Ambiente virtual e cache Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Banco local e arquivos gerados em execução
+data/occurrences.db
+data/uploads/*
+!data/uploads/.gitkeep
+
+# Datasets pesados e execuções de treino
+data/dataset/
+runs/
+*.pt
+!models/.gitkeep
+models/*.pt
+
+# IDE e SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
