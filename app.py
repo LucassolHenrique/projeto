@@ -26,6 +26,12 @@ from src.config import (
 )
 from src.database import OccurrenceDatabase
 from src.detector import SidewalkDetector, annotate_image
+from src.gemini_advisor import (
+    AVAILABLE_GEMINI_MODELS,
+    GeminiConfigurationError,
+    analyze_sidewalk_with_gemini,
+    has_env_api_key,
+)
 from src.geo_utils import extract_gps_from_image_bytes, occurrences_to_geojson
 from src.macvi import MacviMonitor, evaluate_image_quality
 from src.map_builder import build_location_picker_map, build_occurrences_map
@@ -104,7 +110,7 @@ def render_macvi_alerts(alerts: list[dict[str, Any]]) -> None:
             st.info(msg)
 
 
-def render_sidebar() -> tuple[str, MacviConfig]:
+def render_sidebar() -> tuple[str, MacviConfig, dict[str, Any]]:
     st.sidebar.title("Configurações")
     has_custom = CUSTOM_MODEL_PATH.exists()
 
@@ -180,14 +186,75 @@ def render_sidebar() -> tuple[str, MacviConfig]:
     )
 
     st.sidebar.divider()
+    st.sidebar.subheader("Segunda IA — Google Gemini")
+
+    api_key_input = st.sidebar.text_input(
+        "GEMINI_API_KEY (opcional)",
+        type="password",
+        placeholder="Cole sua chave do Google AI Studio ou use variável de ambiente",
+    )
+    cleaned_key = api_key_input.strip()
+    if cleaned_key:
+        st.sidebar.caption("Chave Gemini informada nesta sessão.")
+    elif has_env_api_key():
+        st.sidebar.caption("Chave Gemini detectada via variável de ambiente `GEMINI_API_KEY`.")
+    else:
+        st.sidebar.caption(
+            "Sem chave configurada: o detector local (YOLO + OpenCV + MACVI) segue funcionando normalmente."
+        )
+
+    gemini_model = st.sidebar.selectbox(
+        "Modelo Gemini",
+        options=AVAILABLE_GEMINI_MODELS,
+        index=0,
+    )
+    auto_run_gemini = st.sidebar.checkbox(
+        "Executar segunda opinião Gemini automaticamente",
+        value=False,
+        help="Quando ativo e com chave configurada, consulta o Gemini logo após a análise local.",
+    )
+    gemini_cfg: dict[str, Any] = {
+        "api_key": cleaned_key,
+        "model": gemini_model,
+        "auto_run": auto_run_gemini,
+    }
+
+    st.sidebar.divider()
     st.sidebar.caption(
         "ODS 11 — Cidades e Comunidades Sustentáveis.\n"
-        "Stack: Python • YOLO • OpenCV • Streamlit • SQLite • Folium • MACVI"
+        "Stack: Python • YOLO • OpenCV • Gemini • Streamlit • SQLite • Folium • MACVI"
     )
-    return selected_mode, macvi_cfg
+    return selected_mode, macvi_cfg, gemini_cfg
 
 
-def tab_analyze_photo(db: OccurrenceDatabase, mode: str, macvi_cfg: MacviConfig) -> None:
+def render_gemini_report_card(report: dict[str, Any]) -> None:
+    """Exibe o laudo multimodal estruturado do Google Gemini e o protocolo 156."""
+    risk = str(report.get("nivel_risco", "moderado")).lower()
+    risk_labels = {
+        "baixo": "🟢 Baixo",
+        "moderado": "🟡 Moderado",
+        "alto": "🟠 Alto",
+        "critico": "🔴 Crítico",
+    }
+    st.markdown(f"**Nível de risco:** {risk_labels.get(risk, risk.upper())}")
+    st.markdown(f"**Resumo executivo:** {report.get('resumo_executivo', '')}")
+
+    grupos = report.get("grupos_mais_afetados") or []
+    if grupos:
+        st.markdown(f"**Grupos mais afetados:** {', '.join(str(g) for g in grupos)}")
+
+    st.markdown(f"**Validação MACVI / YOLO:** {report.get('validacao_macvi', '')}")
+    st.markdown(f"**Ação recomendada:** {report.get('acao_recomendada', '')}")
+    st.markdown("**Texto pronto para protocolo 156 (Prefeitura):**")
+    st.code(report.get("texto_protocolo_prefeitura", ""), language=None)
+
+
+def tab_analyze_photo(
+    db: OccurrenceDatabase,
+    mode: str,
+    macvi_cfg: MacviConfig,
+    gemini_cfg: dict[str, Any],
+) -> None:
     st.subheader("Enviar fotografia da calçada para análise")
     render_category_legend()
     st.write("")
@@ -303,11 +370,35 @@ def tab_analyze_photo(db: OccurrenceDatabase, mode: str, macvi_cfg: MacviConfig)
                     flipped_detections=outcome.flipped_detections,
                 )
                 annotated_bgr = annotate_image(image_bgr, outcome.detections)
+                gemini_report_dict: dict[str, Any] | None = None
+                gemini_error_msg: str | None = None
+
+                if gemini_cfg["auto_run"] and (gemini_cfg["api_key"] or has_env_api_key()):
+                    with st.spinner("Consultando segunda opinião multimodal no Google Gemini..."):
+                        try:
+                            g_res = analyze_sidewalk_with_gemini(
+                                image_bgr=image_bgr,
+                                detections=outcome.detections,
+                                macvi_report=macvi_report,
+                                address_note=address_note,
+                                latitude=st.session_state["picker_lat"],
+                                longitude=st.session_state["picker_lon"],
+                                api_key=gemini_cfg["api_key"] or None,
+                                model=gemini_cfg["model"],
+                            )
+                            gemini_report_dict = g_res.model_dump()
+                        except GeminiConfigurationError as exc:
+                            gemini_error_msg = str(exc)
+                        except Exception as exc:
+                            gemini_error_msg = f"Não foi possível consultar o Gemini agora: {exc}"
+
                 st.session_state["last_analysis"] = {
                     "original_bgr": image_bgr,
                     "annotated_bgr": annotated_bgr,
                     "outcome": outcome,
                     "macvi_report": macvi_report,
+                    "gemini_report": gemini_report_dict,
+                    "gemini_error": gemini_error_msg,
                     "saved_id": None,
                 }
 
@@ -356,6 +447,38 @@ def tab_analyze_photo(db: OccurrenceDatabase, mode: str, macvi_cfg: MacviConfig)
                 )
             st.dataframe(pd.DataFrame(det_rows), use_container_width=True, hide_index=True)
 
+        st.markdown("#### ✨ Segunda Opinião Multimodal & Protocolo 156 (Google Gemini)")
+        if analysis.get("gemini_error"):
+            st.warning(analysis["gemini_error"])
+
+        btn_label = (
+            "Gerar laudo técnico e protocolo 156 com Gemini"
+            if analysis.get("gemini_report") is None
+            else "Atualizar laudo técnico com Gemini"
+        )
+        if st.button(btn_label, key="btn_run_gemini", use_container_width=True):
+            with st.spinner("Consultando segunda opinião multimodal no Google Gemini..."):
+                try:
+                    g_res = analyze_sidewalk_with_gemini(
+                        image_bgr=analysis["original_bgr"],
+                        detections=outcome.detections,
+                        macvi_report=macvi_report,
+                        address_note=address_note,
+                        latitude=st.session_state["picker_lat"],
+                        longitude=st.session_state["picker_lon"],
+                        api_key=gemini_cfg["api_key"] or None,
+                        model=gemini_cfg["model"],
+                    )
+                    analysis["gemini_report"] = g_res.model_dump()
+                    analysis["gemini_error"] = None
+                except GeminiConfigurationError as exc:
+                    st.warning(str(exc))
+                except Exception as exc:
+                    st.warning(f"Não foi possível consultar o Gemini agora: {exc}")
+
+        if analysis.get("gemini_report"):
+            render_gemini_report_card(analysis["gemini_report"])
+
         # Persistência no SQLite
         if analysis["saved_id"] is None:
             if st.button("Registrar ocorrência no mapa e banco SQLite", type="secondary", use_container_width=True):
@@ -375,6 +498,7 @@ def tab_analyze_photo(db: OccurrenceDatabase, mode: str, macvi_cfg: MacviConfig)
                     macvi_alerts=[a.to_dict() for a in macvi_report.alerts],
                     image_metrics=macvi_report.image_metrics,
                     detections=[d.to_dict() for d in outcome.detections],
+                    gemini_report=analysis.get("gemini_report"),
                 )
                 analysis["saved_id"] = occ_id
                 if macvi_report.needs_human_review:
@@ -505,6 +629,13 @@ def tab_macvi_review_queue(db: OccurrenceDatabase) -> None:
             with c_info:
                 st.markdown("**Alertas registrados pela MACVI:**")
                 render_macvi_alerts(occ.get("macvi_alerts", []))
+
+                g_occ = occ.get("gemini_report")
+                if g_occ:
+                    st.info(
+                        f"**Segunda opinião Gemini (Risco: {str(g_occ.get('nivel_risco', '')).upper()}):** "
+                        f"{g_occ.get('validacao_macvi', '')}"
+                    )
 
                 st.markdown("**Detecções para conferência / correção:**")
                 corrections: dict[int, str] = {}
@@ -640,12 +771,12 @@ def tab_dashboard(db: OccurrenceDatabase) -> None:
 def main() -> None:
     st.title("♿ Detecção de Problemas em Calçadas — Acessibilidade Urbana")
     st.caption(
-        "Visão computacional com YOLO + OpenCV, mapeamento geográfico com Folium, "
-        "armazenamento em SQLite e monitoramento experimental de confiança/inconsistências com MACVI."
+        "Visão computacional com YOLO + OpenCV, segunda opinião multimodal com Google Gemini, "
+        "mapeamento geográfico com Folium, armazenamento em SQLite e monitoramento experimental com MACVI."
     )
 
     db = get_database()
-    mode, macvi_cfg = render_sidebar()
+    mode, macvi_cfg, gemini_cfg = render_sidebar()
 
     pending_count = db.get_summary_metrics()["pending_review"]
     macvi_tab_title = f"🔍 Fila MACVI ({pending_count})" if pending_count else "🔍 Fila MACVI"
@@ -660,7 +791,7 @@ def main() -> None:
     )
 
     with tab1:
-        tab_analyze_photo(db, mode, macvi_cfg)
+        tab_analyze_photo(db, mode, macvi_cfg, gemini_cfg)
     with tab2:
         tab_map_view(db)
     with tab3:

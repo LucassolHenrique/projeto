@@ -49,6 +49,7 @@ class OccurrenceDatabase:
                     macvi_trust_score REAL NOT NULL,
                     macvi_alerts_json TEXT NOT NULL DEFAULT '[]',
                     image_metrics_json TEXT NOT NULL DEFAULT '{}',
+                    gemini_report_json TEXT NOT NULL DEFAULT '',
                     review_status TEXT NOT NULL,
                     reviewer_notes TEXT DEFAULT '',
                     reviewed_at TEXT
@@ -79,6 +80,15 @@ class OccurrenceDatabase:
                     ON detections(category);
                 """
             )
+            # Migração segura para bancos SQLite já existentes antes da integração Gemini
+            cols = {
+                row["name"]
+                for row in conn.execute("PRAGMA table_info(occurrences)").fetchall()
+            }
+            if "gemini_report_json" not in cols:
+                conn.execute(
+                    "ALTER TABLE occurrences ADD COLUMN gemini_report_json TEXT NOT NULL DEFAULT ''"
+                )
 
     def save_occurrence(
         self,
@@ -94,6 +104,7 @@ class OccurrenceDatabase:
         macvi_alerts: list[dict[str, Any]],
         image_metrics: dict[str, Any],
         detections: list[dict[str, Any]],
+        gemini_report: dict[str, Any] | None = None,
     ) -> int:
         """Persiste uma nova ocorrência e suas detecções associadas."""
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -111,9 +122,9 @@ class OccurrenceDatabase:
                     created_at, image_filename, annotated_filename,
                     latitude, longitude, address_note, model_mode,
                     macvi_status, macvi_trust_score, macvi_alerts_json,
-                    image_metrics_json, review_status
+                    image_metrics_json, gemini_report_json, review_status
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     now,
@@ -127,6 +138,7 @@ class OccurrenceDatabase:
                     float(macvi_trust_score),
                     json.dumps(macvi_alerts, ensure_ascii=False),
                     json.dumps(image_metrics, ensure_ascii=False),
+                    json.dumps(gemini_report, ensure_ascii=False) if gemini_report is not None else "",
                     review_status,
                 ),
             )
@@ -197,6 +209,7 @@ class OccurrenceDatabase:
                     "macvi_trust_score": row["macvi_trust_score"],
                     "macvi_alerts": json.loads(row["macvi_alerts_json"] or "[]"),
                     "image_metrics": json.loads(row["image_metrics_json"] or "{}"),
+                    "gemini_report": json.loads(row["gemini_report_json"]) if row["gemini_report_json"] else None,
                     "review_status": row["review_status"],
                     "reviewer_notes": row["reviewer_notes"] or "",
                     "reviewed_at": row["reviewed_at"],
