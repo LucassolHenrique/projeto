@@ -1,4 +1,4 @@
-# ♿ Detecção de Problemas em Calçadas — Acessibilidade Urbana
+# ♿ Aplicativo de Detecção de Problemas em Calçadas — Acessibilidade Urbana
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-Interface_Web-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
@@ -6,26 +6,62 @@
 [![OpenCV](https://img.shields.io/badge/OpenCV-Vis%C3%A3o_Computacional-5C3EE8?logo=opencv&logoColor=white)](https://opencv.org/)
 [![ODS 11](https://img.shields.io/badge/ODS_11-Cidades_e_Comunidades_Sustent%C3%A1veis-F99D26)](https://brasil.un.org/pt-br/sdgs/11)
 
-Aplicação de inteligência artificial e georreferenciamento para **identificar, classificar e mapear problemas de acessibilidade urbana** a partir de fotografias de calçadas, apoiando o levantamento de pontos críticos alinhado ao **ODS 11 — Cidades e Comunidades Sustentáveis**.
+Sistema funcional de inteligência artificial e georreferenciamento desenvolvido para **identificar, classificar e mapear problemas de acessibilidade urbana** em fotografias de calçadas, apoiando o diagnóstico de pontos críticos alinhado ao **ODS 11 — Cidades e Comunidades Sustentáveis**.
 
 ---
 
-## 🎯 Objetivo do Projeto
+## 👥 Integrantes do Grupo
 
-Desenvolver uma ferramenta funcional de apoio ao diagnóstico de acessibilidade urbana que combine:
+> *(Preencher os nomes completos dos integrantes antes da entrega final)*
 
-1. **Visão Computacional (YOLO + OpenCV)** para detectar problemas em imagens de calçadas com caixas delimitadoras e graus de confiança.
-2. **Mapeamento Geográfico (Folium + SQLite)** para registrar ocorrências com coordenadas (extraídas automaticamente do GPS EXIF ou marcadas manualmente no mapa) e visualizar áreas críticas.
-3. **Monitoramento Experimental MACVI** (*human-in-the-loop*) para auditar a confiabilidade das predições, detectar inconsistências e encaminhar casos duvidosos para avaliação humana.
+- `[Nome do Integrante 1]`
+- `[Nome do Integrante 2]`
+- `[Nome do Integrante 3]`
+- `[Nome do Integrante 4]`
+- `[Nome do Integrante 5]`
 
 ---
 
-## ⚙️ Como Funciona
+## 🌍 ODS Escolhida, Problema e Justificativa
+
+### 1. ODS escolhida e metas relacionadas
+
+- **ODS 11 — Cidades e Comunidades Sustentáveis**: *Tornar as cidades e os assentamentos humanos inclusivos, seguros, resilientes e sustentáveis.*
+- **Meta 11.7**: *Proporcionar o acesso universal a espaços públicos seguros, inclusivos, acessíveis e verdes, particularmente para as mulheres e crianças, **pessoas idosas e pessoas com deficiência**.*
+- **Meta 11.2**: *Proporcionar o acesso a sistemas de transporte seguros, acessíveis, sustentáveis e a preço acessível para todos, melhorando a segurança rodoviária e expandindo os transportes públicos, com especial atenção para as necessidades das pessoas em situação de vulnerabilidade, mulheres, crianças, **pessoas com deficiência e idosos**.*
+
+Referências oficiais: [ONU Brasil — ODS](https://brasil.un.org/pt-br/sdgs) • [Indicadores Brasileiros para os ODS (IBGE)](https://odsbrasil.gov.br/) • [UN Sustainable Development Goals](https://www.un.org/sustainabledevelopment/)
+
+### 2. Qual é o problema, quem é afetado e por que importa?
+
+Em **Porto Alegre**, no **Rio Grande do Sul** e na maior parte das cidades brasileiras, calçadas deterioradas — com buracos, rachaduras, placas levantadas, degraus sem rampa e obstáculos físicos — comprometem a mobilidade cotidiana.
+
+- **Quem é afetado:** pessoas com deficiência (cadeirantes, pessoas com mobilidade reduzida e deficiência visual), idosos, gestantes, pessoas com carrinhos de bebê e pedestres em geral.
+- **Por que importa:** barreiras nas calçadas restringem o direito de ir e vir com segurança e autonomia, aumentam o risco de quedas e obrigam pedestres a dividirem a rua com veículos. Além disso, o poder público raramente dispõe de um mapeamento atualizado e padronizado desses pontos críticos.
+
+### 3. Como a solução proposta enfrenta o problema?
+
+A aplicação permite que qualquer usuário envie ou capture uma fotografia de calçada diretamente pelo navegador. O sistema:
+
+1. **Detecta e localiza** automaticamente os problemas na imagem com caixas delimitadoras e grau de confiança.
+2. **Associa a localização geográfica** (extraída dos metadados GPS EXIF da foto ou marcada no mapa).
+3. **Audita a confiabilidade** da predição pela camada **MACVI**, encaminhando casos duvidosos para revisão humana.
+4. **Registra e exibe os pontos críticos** em um mapa interativo (`Folium`) com filtros por categoria, agrupamento de pinos, mapa de calor (*heatmap*) e exportação em **CSV** e **GeoJSON** para apoio à manutenção urbana.
+
+### 4. Por que a Inteligência Artificial faz sentido aqui?
+
+Sem inteligência artificial, o levantamento dependeria de vistorias presenciais lentas ou da triagem manual de milhares de fotografias enviadas por cidadãos, o que é caro, sujeito a critérios subjetivos e difícil de escalar.
+
+Com visão computacional (**YOLO + OpenCV**), o sistema analisa imagens reais em segundos, identifica múltiplas ocorrências simultâneas e padroniza automaticamente os problemas nas 3 categorias do projeto. Somada à camada **MACVI**, a IA automatiza os casos claros e direciona o esforço humano apenas para registros incertos ou conflitantes.
+
+---
+
+## ⚙️ Como o Sistema Funciona
 
 ```text
 Fotografia da calçada (Upload ou Câmera)
    │
-   ├──► Extração automática de GPS (metadados EXIF) ou seleção manual no mapa
+   ├──► Extração automática de GPS (metadados EXIF) ou seleção manual no mapa (Porto Alegre/RS)
    │
    ├──► Detector (YOLO customizado `models/best.pt` ou modo protótipo YOLO + OpenCV)
    │
@@ -52,15 +88,15 @@ Inicialmente, o projeto padroniza todas as bases e detecções em **3 categorias
 
 ## 🛡️ Diferencial: Camada Experimental MACVI
 
-A **MACVI** (`src/macvi.py`) atua logo após a inferência do modelo de detecção para evitar que predições frágeis sejam registradas sem validação humana. Ela avalia **5 critérios objetivos**:
+A **MACVI** (`src/macvi.py`) atua logo após a inferência do modelo de detecção para monitorar a confiabilidade dos resultados e evitar registros incorretos no mapa. Ela avalia **5 critérios objetivos**:
 
 1. **Qualidade visual da imagem (OpenCV)**: verifica nitidez (variância do Laplaciano) e iluminação (brilho médio), alertando inclusive para possíveis *falsos negativos* em fotos borradas ou escuras.
 2. **Zona de incerteza de confiança**: sinaliza detecções abaixo do limiar de aprovação automática (padrão `65%`).
 3. **Conflito inter-classe por sobreposição (`IoU`)**: detecta caixas altamente sobrepostas (`IoU >= 0.50`) classificadas em categorias distintas.
-4. **Consistência sob espelhamento horizontal (TTA)**: reexecuta a detecção na imagem espelhada horizontalmente e sinaliza predições que desaparecem ou mudam drasticamente.
+4. **Consistência sob espelhamento horizontal (TTA)**: reexecuta a detecção na imagem espelhada horizontalmente e sinaliza predições que desaparecem ou variam além do limite esperado.
 5. **Anomalias geométricas**: identifica caixas delimitadoras desproporcionais (`> 72%` da área da imagem) ou excesso de detecções simultâneas.
 
-Quando qualquer alerta é acionado, a ocorrência recebe o status `revisao_humana` e é listada na aba **🔍 Fila MACVI**, onde um avaliador pode **aprovar**, **corrigir categorias** ou **rejeitar como falso positivo**.
+Quando qualquer alerta é acionado, a ocorrência recebe o status `revisao_humana` e entra na aba **🔍 Fila MACVI**, onde um avaliador humano pode **aprovar**, **corrigir categorias** ou **rejeitar como falso positivo**.
 
 ---
 
@@ -76,13 +112,13 @@ Quando qualquer alerta é acionado, a ocorrência recebe o status `revisao_human
 
 ## 🧰 Tecnologias Utilizadas
 
-- **Python**: linguagem principal da aplicação e dos scripts de treinamento.
+- **Python**: linguagem principal da aplicação e dos scripts de preparação/treino.
 - **Ultralytics YOLO**: detecção de objetos e localização por caixas delimitadoras.
 - **OpenCV**: processamento de imagens, análise de nitidez/iluminação, heurísticas de superfície e renderização das anotações.
 - **Streamlit**: interface web interativa com upload de fotos, captura por câmera, mapa, fila MACVI e painel analítico.
 - **SQLite**: banco relacional local para armazenar ocorrências, detecções, alertas MACVI e decisões de revisão.
 - **Folium & streamlit-folium**: mapa interativo (`OpenStreetMap`), marcadores por categoria, agrupamento (*MarkerCluster*) e mapa de calor (*HeatMap*).
-- **Pillow, Pandas, PyYAML & Pytest**: leitura de GPS EXIF, tabulação/exportação CSV e GeoJSON, configuração de treino e testes automatizados.
+- **Pillow, Pandas, PyYAML & Pytest**: leitura de GPS EXIF, exportação CSV e GeoJSON, configuração de treino e testes automatizados.
 
 ---
 
@@ -96,8 +132,8 @@ projeto/
 ├── README.md                   # Documentação do projeto
 ├── src/
 │   ├── __init__.py
-│   ├── config.py               # Categorias, caminhos, status e parâmetros da MACVI
-│   ├── database.py             # Persistência SQLite (ocorrências, detecções, revisão humana e seed demo)
+│   ├── config.py               # Categorias, coordenadas padrão (Porto Alegre), status e MACVI
+│   ├── database.py             # Persistência SQLite (ocorrências, detecções, revisão humana e seed)
 │   ├── detector.py             # Detector YOLO (customizado/protótipo) + heurísticas OpenCV + anotação
 │   ├── geo_utils.py            # Extração de GPS EXIF e exportação GeoJSON
 │   ├── macvi.py                # Camada experimental MACVI (qualidade, conflito IoU, TTA e trust_score)
@@ -133,7 +169,7 @@ pip install -r requirements.txt
 .\.venv\Scripts\streamlit.exe run app.py
 ```
 
-> **Modo Protótipo Imediato:** mesmo antes de treinar um modelo próprio em `models/best.pt`, o aplicativo funciona imediatamente combinando YOLO pré-treinado (obstáculos) + análise OpenCV (danos e desníveis), além de contar com um botão na aba **📊 Painel & Dados** para carregar 4 ocorrências demonstrativas em São Paulo.
+> **Modo Protótipo e Dados de Demonstração:** mesmo antes de treinar um modelo próprio em `models/best.pt`, o aplicativo funciona de ponta a ponta combinando YOLO pré-treinado (obstáculos) + análise OpenCV (danos e desníveis). Na aba **📊 Painel & Dados**, também é possível carregar **4 ocorrências demonstrativas em Porto Alegre (RS)** para testar o mapa e a fila de revisão MACVI imediatamente.
 
 ---
 
@@ -152,7 +188,7 @@ pip install -r requirements.txt
 .\.venv\Scripts\python.exe training/train_yolo.py --data data/dataset/dataset.yaml --epochs 50 --model yolo11n.pt
 ```
 
-Assim que `models/best.pt` estiver presente, o aplicativo passará a usá-lo automaticamente.
+Assim que `models/best.pt` estiver presente, o aplicativo passará a utilizá-lo automaticamente.
 
 ---
 
@@ -166,10 +202,10 @@ Assim que `models/best.pt` estiver presente, o aplicativo passará a usá-lo aut
 
 ## 🗺️ Plano de Desenvolvimento
 
-- [x] Definir arquitetura, stack e padronização das 3 categorias iniciais
+- [x] Definir arquitetura, stack, ODS 11 (Metas 11.2 e 11.7) e padronização das 3 categorias
 - [x] Implementar pipeline de preparação/remapeamento de datasets e script de treino YOLO
 - [x] Desenvolver aplicativo Streamlit para envio de fotografias e visualização de detecções
-- [x] Integrar mapa interativo (Folium) e persistência local (SQLite + exportação CSV/GeoJSON)
+- [x] Integrar mapa interativo (Folium) centrado em Porto Alegre e persistência em SQLite + CSV/GeoJSON
 - [x] Integrar a camada experimental **MACVI** com fila de revisão humana
-- [ ] Baixar e consolidar os datasets externos (Roboflow, Project Sidewalk e Zenodo)
-- [ ] Treinar e avaliar métricas (`mAP@50`, Precisão, Recall) do modelo `models/best.pt` em campo
+- [ ] Preencher os nomes dos integrantes do grupo e publicar o repositório remoto no GitHub
+- [ ] Baixar e consolidar os datasets externos (Roboflow, Project Sidewalk e Zenodo) e treinar `models/best.pt`

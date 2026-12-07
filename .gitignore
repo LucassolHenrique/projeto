@@ -22,3 +22,6 @@ models/*.pt
 .idea/
 .DS_Store
 Thumbs.db
+
+# Notas privadas de estudo e IA (não versionar)
+README_NOTAS_IA.md

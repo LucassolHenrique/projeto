@@ -12,8 +12,8 @@ MODELS_DIR = BASE_DIR / "models"
 DEFAULT_DB_PATH = DATA_DIR / "occurrences.db"
 CUSTOM_MODEL_PATH = MODELS_DIR / "best.pt"
 
-# Coordenadas padrão (São Paulo - referência do Project Sidewalk)
-DEFAULT_MAP_CENTER = (-23.55052, -46.633308)
+# Coordenadas padrão (Porto Alegre, RS)
+DEFAULT_MAP_CENTER = (-30.034647, -51.217658)
 DEFAULT_MAP_ZOOM = 13
 
 

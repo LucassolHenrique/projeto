@@ -337,12 +337,12 @@ class OccurrenceDatabase:
             }
 
     def seed_demo_occurrences(self) -> int:
-        """Insere ocorrências demonstrativas em São Paulo para testes do mapa e da fila MACVI."""
+        """Insere ocorrências demonstrativas em Porto Alegre (RS) para testes do mapa e da fila MACVI."""
         samples = [
             {
-                "latitude": -23.561414,
-                "longitude": -46.655881,
-                "address_note": "Av. Paulista, altura do nº 1578 (calçada norte)",
+                "latitude": -30.030037,
+                "longitude": -51.228660,
+                "address_note": "Av. Borges de Medeiros, próximo à Praça da Alfândega (Centro Histórico)",
                 "model_mode": "demo_seed",
                 "macvi_status": "aprovado_auto",
                 "macvi_trust_score": 0.91,
@@ -359,9 +359,9 @@ class OccurrenceDatabase:
                 ],
             },
             {
-                "latitude": -23.555771,
-                "longitude": -46.639557,
-                "address_note": "Rua da Consolação, próximo à praça Roosevelt",
+                "latitude": -30.036818,
+                "longitude": -51.214315,
+                "address_note": "Av. José Bonifácio — calçada junto ao Parque Farroupilha (Redenção)",
                 "model_mode": "demo_seed",
                 "macvi_status": "revisao_humana",
                 "macvi_trust_score": 0.46,
@@ -398,9 +398,9 @@ class OccurrenceDatabase:
                 ],
             },
             {
-                "latitude": -23.548943,
-                "longitude": -46.638818,
-                "address_note": "Praça da República — trecho lateral com mobiliário urbano",
+                "latitude": -30.027712,
+                "longitude": -51.221560,
+                "address_note": "Rua dos Andradas (Rua da Praia) — trecho com mobiliário urbano",
                 "model_mode": "demo_seed",
                 "macvi_status": "aprovado_auto",
                 "macvi_trust_score": 0.86,
@@ -417,9 +417,9 @@ class OccurrenceDatabase:
                 ],
             },
             {
-                "latitude": -23.567385,
-                "longitude": -46.649120,
-                "address_note": "Rua Vergueiro, próximo ao metrô Paraíso",
+                "latitude": -30.043912,
+                "longitude": -51.219420,
+                "address_note": "Av. Ipiranga, próximo à ponte da Av. João Pessoa",
                 "model_mode": "demo_seed",
                 "macvi_status": "revisao_humana",
                 "macvi_trust_score": 0.51,

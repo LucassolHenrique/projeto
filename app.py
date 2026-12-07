@@ -255,7 +255,7 @@ def tab_analyze_photo(db: OccurrenceDatabase, mode: str, macvi_cfg: MacviConfig)
 
         address_note = st.text_input(
             "Endereço ou ponto de referência (opcional)",
-            placeholder="Ex.: Av. Paulista, 1578 — em frente ao ponto de ônibus",
+            placeholder="Ex.: Av. Borges de Medeiros, 500 — próximo ao ponto de ônibus",
         )
 
         picker_map = build_location_picker_map(lat_val, lon_val)
@@ -631,7 +631,7 @@ def tab_dashboard(db: OccurrenceDatabase) -> None:
 
         st.divider()
         st.markdown("#### Dados de Demonstração")
-        if st.button("Carregar 4 exemplos em São Paulo (Mapa + Fila MACVI)", use_container_width=True):
+        if st.button("Carregar 4 exemplos em Porto Alegre (Mapa + Fila MACVI)", use_container_width=True):
             count = db.seed_demo_occurrences()
             st.success(f"{count} ocorrências demonstrativas inseridas no SQLite!")
             st.rerun()
